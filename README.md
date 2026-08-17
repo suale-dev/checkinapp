@@ -2,6 +2,8 @@
 
 A deliberately small browser-only POC for evaluating one-session face recognition with roughly 20–50 people. Camera frames and embeddings never leave the browser. Enrollments are held only in JavaScript memory and disappear on reload.
 
+The camera starts with the rear lens. Use the switch-camera button in the preview to move between rear and front cameras without resetting the current enrollment/check-in session.
+
 **Live app:** <https://suale-dev.github.io/checkinapp/>
 
 ## Run it

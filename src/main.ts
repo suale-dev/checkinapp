@@ -34,6 +34,13 @@ app.innerHTML = `
       </div>
       <div class="scan-line" id="scan-line"></div>
       <div class="camera-badge" id="camera-badge">Camera off</div>
+      <button class="camera-switch" id="camera-switch" aria-label="Use front camera" title="Use front camera" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8.5 6.5 10 4h4l1.5 2.5H18A2.5 2.5 0 0 1 20.5 9v7A2.5 2.5 0 0 1 18 18.5H6A2.5 2.5 0 0 1 3.5 16V9A2.5 2.5 0 0 1 6 6.5h2.5Z"/>
+          <circle cx="12" cy="12.5" r="3"/>
+          <path class="switch-arrows" d="m7 2-2 2 2 2M17 22l2-2-2-2"/>
+        </svg>
+      </button>
     </section>
 
     <section id="enroll-panel" class="panel active">
@@ -82,6 +89,7 @@ const overlay = document.querySelector<HTMLCanvasElement>('#overlay')!;
 const overlayContext = overlay.getContext('2d')!;
 const cameraEmpty = document.querySelector<HTMLDivElement>('#camera-empty')!;
 const cameraBadge = document.querySelector<HTMLDivElement>('#camera-badge')!;
+const cameraSwitchButton = document.querySelector<HTMLButtonElement>('#camera-switch')!;
 const scanLine = document.querySelector<HTMLDivElement>('#scan-line')!;
 const nameInput = document.querySelector<HTMLInputElement>('#person-name')!;
 const enrollButton = document.querySelector<HTMLButtonElement>('#enroll-button')!;
@@ -101,8 +109,10 @@ let modelsPromise: Promise<void> | undefined;
 let mode: 'enroll' | 'checkin' = 'enroll';
 let checkinActive = false;
 let inferenceBusy = false;
+let cameraSwitching = false;
 let loopHandle = 0;
 let lastInference = 0;
+let cameraFacingMode: 'environment' | 'user' = 'environment';
 const lastCheckins = new Map<string, number>();
 
 function showToast(message: string, isError = false) {
@@ -139,33 +149,67 @@ async function ensureCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { ...videoSize, facingMode: { exact: 'environment' } },
+      video: { ...videoSize, facingMode: { exact: cameraFacingMode } },
     });
   } catch (error) {
     if (!(error instanceof DOMException) || error.name !== 'OverconstrainedError') throw error;
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { ...videoSize, facingMode: { ideal: 'environment' } },
+      video: { ...videoSize, facingMode: { ideal: cameraFacingMode } },
     });
   }
   video.srcObject = stream;
   await video.play();
   cameraEmpty.hidden = true;
-  cameraBadge.textContent = 'Rear camera';
+  const isFrontCamera = cameraFacingMode === 'user';
+  cameraBadge.textContent = isFrontCamera ? 'Front camera' : 'Rear camera';
   cameraBadge.classList.add('live');
+  cameraSwitchButton.hidden = false;
+  cameraSwitchButton.setAttribute('aria-label', isFrontCamera ? 'Use rear camera' : 'Use front camera');
+  cameraSwitchButton.title = isFrontCamera ? 'Use rear camera' : 'Use front camera';
   resizeOverlay();
+}
+
+function releaseCamera() {
+  stream?.getTracks().forEach((track) => track.stop());
+  stream = undefined;
+  video.srcObject = null;
 }
 
 function stopCamera() {
   cancelAnimationFrame(loopHandle);
   checkinActive = false;
-  stream?.getTracks().forEach((track) => track.stop());
-  stream = undefined;
-  video.srcObject = null;
+  releaseCamera();
   cameraEmpty.hidden = false;
   cameraBadge.textContent = 'Camera off';
   cameraBadge.classList.remove('live');
+  cameraSwitchButton.hidden = true;
   overlayContext.clearRect(0, 0, overlay.width, overlay.height);
+}
+
+async function switchCamera() {
+  if (!stream || cameraSwitching || enrollButton.disabled) return;
+  cameraSwitching = true;
+  cameraSwitchButton.disabled = true;
+  const previousFacingMode = cameraFacingMode;
+  releaseCamera();
+  cameraFacingMode = previousFacingMode === 'environment' ? 'user' : 'environment';
+  try {
+    await ensureCamera();
+    showToast(cameraFacingMode === 'user' ? 'Using front camera.' : 'Using rear camera.');
+  } catch {
+    releaseCamera();
+    cameraFacingMode = previousFacingMode;
+    try {
+      await ensureCamera();
+    } catch {
+      stopCamera();
+    }
+    showToast('Could not switch camera on this device.', true);
+  } finally {
+    cameraSwitching = false;
+    cameraSwitchButton.disabled = false;
+  }
 }
 
 function resizeOverlay() {
@@ -317,7 +361,7 @@ async function runEnrollment() {
 async function checkinLoop(timestamp: number) {
   if (!checkinActive) return;
   loopHandle = requestAnimationFrame(checkinLoop);
-  if (inferenceBusy || timestamp - lastInference < 360 || video.readyState < 2) return;
+  if (inferenceBusy || cameraSwitching || timestamp - lastInference < 360 || video.readyState < 2) return;
   inferenceBusy = true;
   lastInference = timestamp;
   try {
@@ -375,6 +419,7 @@ document.querySelectorAll<HTMLButtonElement>('.tab').forEach((tab) => tab.addEve
 
 enrollButton.addEventListener('click', runEnrollment);
 checkinButton.addEventListener('click', toggleCheckin);
+cameraSwitchButton.addEventListener('click', switchCamera);
 peopleList.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-delete]');
   if (!button) return;

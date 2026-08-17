@@ -44,6 +44,11 @@ h2 { margin: 0; font-size: 16px; letter-spacing: -.02em; }
 .camera-badge { position: absolute; top: 14px; left: 14px; padding: 7px 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; color: #dbe0d6; background: rgba(16,22,18,.65); backdrop-filter: blur(10px); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .camera-badge.live::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--acid); }
 .camera-badge.loading { color: var(--acid); }
+.camera-switch { position: absolute; top: 12px; right: 12px; display: grid; width: 44px; height: 44px; padding: 10px; place-items: center; border: 1px solid rgba(255,255,255,.18); border-radius: 50%; color: #f0f4e9; background: rgba(16,22,18,.65); backdrop-filter: blur(10px); }
+.camera-switch[hidden] { display: none; }
+.camera-switch:disabled { opacity: .45; }
+.camera-switch svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.camera-switch .switch-arrows { stroke: var(--acid); }
 .scan-line { position: absolute; left: 9%; right: 9%; top: 15%; height: 1px; opacity: 0; background: linear-gradient(90deg, transparent, var(--acid), transparent); box-shadow: 0 0 16px var(--acid); }
 .scan-line.active { opacity: 1; animation: scan 1.4s ease-in-out infinite alternate; }
 @keyframes scan { to { top: 83%; } }
