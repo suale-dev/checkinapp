@@ -4,7 +4,7 @@ import {
   type FaceLandmarkerOptions,
   type NormalizedLandmark,
 } from '@mediapipe/tasks-vision';
-import * as ort from 'onnxruntime-web';
+import * as ort from 'onnxruntime-web/wasm';
 
 export type FaceObservation = {
   landmarks: NormalizedLandmark[];
