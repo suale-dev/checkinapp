@@ -1,0 +1,19 @@
+{
+  "name": "local-face-pass",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.0.1",
+    "onnxruntime-web": "1.27.0"
+  },
+  "devDependencies": {
+    "typescript": "5.7.3",
+    "vite": "6.4.3"
+  }
+}
